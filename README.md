@@ -87,16 +87,32 @@ chmod +x proxy-opt.sh && ./proxy-opt.sh
 常用组合：
 
 ```bash
+RAW='https://raw.githubusercontent.com/areyouokbro/proxy-opt/master/proxy-opt.sh'
+
 # 默认一键：bbr + fq_pie + 全局优化
-bash <(curl -fsSL https://raw.githubusercontent.com/areyouokbro/proxy-opt/master/proxy-opt.sh)
+bash <(curl -fsSL $RAW)
 
-# 单队列小核机器额外配 RPS
-bash <(curl -fsSL https://raw.githubusercontent.com/areyouokbro/proxy-opt/master/proxy-opt.sh) --rps
+# 指定算法：换用 bbrplus + fq（需内核已支持 bbrplus）
+bash <(curl -fsSL $RAW) --cc bbrplus --qdisc fq
 
-# 只切算法，不动系统参数
-bash <(curl -fsSL https://raw.githubusercontent.com/areyouokbro/proxy-opt/master/proxy-opt.sh) --no-opt
+# 完整组合：显式算法 + RPS 软中断摊核 + 全套优化
+bash <(curl -fsSL $RAW) --cc bbr --qdisc fq_pie --rps
 
-# 回滚
+# 只调系统参数，跳过 systemd/limits 文件描述符优化（容器内建议）
+bash <(curl -fsSL $RAW) --no-limits
+
+# 只切算法，不动任何系统参数
+bash <(curl -fsSL $RAW) --no-opt
+
+# 批量部署：遍历代理节点一键执行（需已配 ssh 免密登录）
+for ip in 1.2.3.4 5.6.7.8; do
+  ssh root@$ip "bash <(curl -fsSL $RAW)"
+done
+
+# 老内核强行试跑（仅调试用，不推荐生产）
+bash <(curl -fsSL $RAW) --force
+
+# 回滚本次优化
 bash proxy-opt.sh --rollback
 ```
 
